@@ -1,0 +1,42 @@
+{
+  "manifest_version": 3,
+  "name": "视频总结助手",
+  "description": "获取任意视频网站的字幕/信息，AI总结为自媒体风格文章，自动发布到今日头条",
+  "version": "2.0.0",
+  "minimum_chrome_version": "88",
+  "permissions": [
+    "storage",
+    "activeTab",
+    "tabs",
+    "scripting"
+  ],
+  "host_permissions": [
+    "https://mp.toutiao.com/*",
+    "https://open.bigmodel.cn/*",
+    "https://api.openai.com/*",
+    "https://api.deepseek.com/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": ["https://mp.toutiao.com/profile_v4/graphic/publish*", "https://mp.toutiao.com/profile_v4/weitoutiao/publish*"],
+      "js": ["content-toutiao.js"],
+      "run_at": "document_idle"
+    }
+  ],
+  "action": {
+    "default_popup": "popup.html",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
+  },
+  "icons": {
+    "16": "icons/icon16.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  }
+}

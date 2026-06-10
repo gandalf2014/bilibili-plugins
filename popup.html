@@ -1,0 +1,536 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>视频总结助手</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      width: 420px;
+      min-height: 500px;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+      background: #f5f7fa;
+      color: #333;
+    }
+
+    .header {
+      background: linear-gradient(135deg, #4f46e5, #7c3aed);
+      padding: 16px 20px;
+      color: white;
+    }
+
+    .header h1 {
+      font-size: 18px;
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+
+    .header p {
+      font-size: 12px;
+      opacity: 0.9;
+    }
+
+    .container {
+      padding: 16px;
+    }
+
+    .step-indicator {
+      display: flex;
+      align-items: center;
+      margin-bottom: 16px;
+      padding: 12px;
+      background: white;
+      border-radius: 10px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+    }
+
+    .step {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      color: #999;
+    }
+
+    .step.active {
+      color: #4f46e5;
+      font-weight: 600;
+    }
+
+    .step.done {
+      color: #52c41a;
+    }
+
+    .step-dot {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      font-weight: 600;
+      background: #eee;
+      color: #999;
+    }
+
+    .step.active .step-dot {
+      background: #4f46e5;
+      color: white;
+    }
+
+    .step.done .step-dot {
+      background: #52c41a;
+      color: white;
+    }
+
+    .step-arrow {
+      flex: 1;
+      height: 1px;
+      background: #ddd;
+      margin: 0 6px;
+    }
+
+    .card {
+      background: white;
+      border-radius: 10px;
+      padding: 16px;
+      margin-bottom: 12px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+    }
+
+    .card-title {
+      font-size: 14px;
+      font-weight: 600;
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .video-info {
+      font-size: 13px;
+      line-height: 1.8;
+    }
+
+    .video-info .label {
+      color: #999;
+      margin-right: 4px;
+    }
+
+    .video-info .value {
+      color: #333;
+    }
+
+    .subtitle-status {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 8px;
+      border-radius: 4px;
+      font-size: 12px;
+    }
+
+    .subtitle-status.found {
+      background: #f6ffed;
+      color: #52c41a;
+    }
+
+    .subtitle-status.not-found {
+      background: #fff7e6;
+      color: #fa8c16;
+    }
+
+    .btn {
+      width: 100%;
+      padding: 10px 16px;
+      border: none;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #4f46e5, #6d28d9);
+      color: white;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: linear-gradient(135deg, #4338ca, #5b21b6);
+    }
+
+    .btn-danger {
+      background: linear-gradient(135deg, #f85959, #e04848);
+      color: white;
+    }
+
+    .btn-danger:hover:not(:disabled) {
+      background: linear-gradient(135deg, #e04848, #c83838);
+    }
+
+    .btn-secondary {
+      background: #f0f0f0;
+      color: #666;
+    }
+
+    .btn-secondary:hover:not(:disabled) {
+      background: #e0e0e0;
+    }
+
+    .btn-group {
+      display: flex;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .btn-group .btn {
+      flex: 1;
+    }
+
+    .summary-result {
+      font-size: 13px;
+      line-height: 1.8;
+      max-height: 200px;
+      overflow-y: auto;
+      padding: 12px;
+      background: #fafafa;
+      border-radius: 8px;
+      border: 1px solid #eee;
+      white-space: pre-wrap;
+      word-break: break-all;
+    }
+
+    .loading {
+      text-align: center;
+      padding: 20px;
+    }
+
+    .loading-spinner {
+      width: 32px;
+      height: 32px;
+      border: 3px solid #eee;
+      border-top-color: #4f46e5;
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+      margin: 0 auto 12px;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    .loading-text {
+      font-size: 13px;
+      color: #999;
+    }
+
+    .settings-section {
+      margin-top: 8px;
+    }
+
+    .form-group {
+      margin-bottom: 12px;
+    }
+
+    .form-label {
+      display: block;
+      font-size: 12px;
+      color: #666;
+      margin-bottom: 4px;
+    }
+
+    .form-input, .form-select, .form-textarea {
+      width: 100%;
+      padding: 8px 10px;
+      border: 1px solid #ddd;
+      border-radius: 6px;
+      font-size: 13px;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    .form-input:focus, .form-select:focus, .form-textarea:focus {
+      border-color: #4f46e5;
+    }
+
+    .form-textarea {
+      height: 60px;
+      resize: vertical;
+    }
+
+    .form-select {
+      background: white;
+    }
+
+    .status-msg {
+      font-size: 12px;
+      margin-top: 8px;
+      padding: 8px;
+      border-radius: 6px;
+    }
+
+    .status-error {
+      color: #f5222d;
+      background: #fff2f0;
+    }
+
+    .status-success {
+      color: #52c41a;
+      background: #f6ffed;
+    }
+
+    .status-warning {
+      color: #fa8c16;
+      background: #fff7e6;
+    }
+
+    .status-info {
+      color: #4f46e5;
+      background: #eef2ff;
+    }
+
+    .error-msg {
+      color: #f5222d;
+      font-size: 12px;
+      margin-top: 8px;
+      padding: 8px;
+      background: #fff2f0;
+      border-radius: 6px;
+    }
+
+    .success-msg {
+      color: #52c41a;
+      font-size: 12px;
+      margin-top: 8px;
+      padding: 8px;
+      background: #f6ffed;
+      border-radius: 6px;
+    }
+
+    .tab-bar {
+      display: flex;
+      border-bottom: 2px solid #eee;
+      margin-bottom: 12px;
+    }
+
+    .tab-item {
+      padding: 8px 16px;
+      font-size: 13px;
+      color: #999;
+      cursor: pointer;
+      border-bottom: 2px solid transparent;
+      margin-bottom: -2px;
+      transition: all 0.2s;
+    }
+
+    .tab-item.active {
+      color: #4f46e5;
+      border-bottom-color: #4f46e5;
+      font-weight: 600;
+    }
+
+    .tab-content {
+      display: none;
+    }
+
+    .tab-content.active {
+      display: block;
+    }
+
+    .preset-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+
+    .preset-tag {
+      padding: 4px 10px;
+      border-radius: 12px;
+      font-size: 11px;
+      cursor: pointer;
+      border: 1px solid #ddd;
+      background: white;
+      transition: all 0.2s;
+    }
+
+    .preset-tag:hover, .preset-tag.active {
+      border-color: #4f46e5;
+      background: #eef2ff;
+      color: #4f46e5;
+    }
+
+    .help-text {
+      font-size: 11px;
+      color: #999;
+      margin-top: 4px;
+    }
+
+    .publish-type-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-top: 12px;
+      padding: 8px 12px;
+      background: #f8f9fb;
+      border-radius: 8px;
+    }
+
+    .publish-type-label {
+      font-size: 13px;
+      color: #666;
+      font-weight: 500;
+    }
+
+    .publish-type-option {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      cursor: pointer;
+      font-size: 13px;
+      color: #333;
+    }
+
+    .publish-type-option input[type="radio"] {
+      accent-color: #4f46e5;
+    }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <h1>视频总结助手</h1>
+    <p>获取视频内容 → AI总结 → 一键发布头条</p>
+  </div>
+
+  <div class="container">
+    <!-- 步骤指示器 -->
+    <div class="step-indicator">
+      <div class="step" id="step1">
+        <span class="step-dot">1</span>
+        <span>获取内容</span>
+      </div>
+      <div class="step-arrow"></div>
+      <div class="step" id="step2">
+        <span class="step-dot">2</span>
+        <span>AI总结</span>
+      </div>
+      <div class="step-arrow"></div>
+      <div class="step" id="step3">
+        <span class="step-dot">3</span>
+        <span>发布头条</span>
+      </div>
+    </div>
+
+    <!-- Tab切换 -->
+    <div class="tab-bar">
+      <div class="tab-item active" data-tab="main">操作</div>
+      <div class="tab-item" data-tab="settings">设置</div>
+    </div>
+
+    <!-- 主操作Tab -->
+    <div class="tab-content active" id="tab-main">
+      <!-- 视频信息卡片 -->
+      <div class="card" id="videoCard" style="display:none;">
+        <div class="card-title">视频信息</div>
+        <div class="video-info" id="videoInfo"></div>
+      </div>
+
+      <!-- 操作按钮 -->
+      <div class="card">
+        <button class="btn btn-primary" id="btnFetch">
+          获取视频字幕
+        </button>
+        <div id="publishActions" style="display:none;">
+          <div class="publish-type-row">
+            <span class="publish-type-label">发布到：</span>
+            <label class="publish-type-option">
+              <input type="radio" name="publishType" value="weitoutiao" checked>
+              <span>微头条</span>
+            </label>
+            <label class="publish-type-option">
+              <input type="radio" name="publishType" value="article">
+              <span>文章</span>
+            </label>
+          </div>
+          <div class="btn-group">
+            <button class="btn btn-primary" id="btnSummarize">AI总结</button>
+            <button class="btn btn-secondary" id="btnReFetch">重新获取</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 总结结果 -->
+      <div class="card" id="summaryCard" style="display:none;">
+        <div class="card-title">总结结果</div>
+        <div class="summary-result" id="summaryResult"></div>
+        <div class="btn-group">
+          <button class="btn btn-danger" id="btnPublish">发布到头条</button>
+          <button class="btn btn-secondary" id="btnCopy">复制</button>
+        </div>
+      </div>
+
+      <!-- 状态消息 -->
+      <div id="statusMsg"></div>
+    </div>
+
+    <!-- 设置Tab -->
+    <div class="tab-content" id="tab-settings">
+      <div class="card">
+        <div class="card-title">API配置</div>
+
+        <div class="form-group">
+          <label class="form-label">API服务商</label>
+          <div class="preset-tags" id="providerTags">
+            <span class="preset-tag active" data-url="https://api.deepseek.com/v1/chat/completions" data-model="deepseek-chat">DeepSeek</span>
+            <span class="preset-tag" data-url="https://api.openai.com/v1/chat/completions" data-model="gpt-4o-mini">OpenAI</span>
+            <span class="preset-tag" data-url="https://open.bigmodel.cn/api/paas/v4/chat/completions" data-model="glm-4-flash">智谱GLM</span>
+            <span class="preset-tag" data-url="custom">自定义</span>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">API Key</label>
+          <input type="password" class="form-input" id="inputApiKey" placeholder="输入你的API Key">
+          <div class="help-text">密钥仅存储在本地浏览器中，不会上传到任何服务器</div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">API地址</label>
+          <input type="text" class="form-input" id="inputApiUrl" placeholder="https://api.deepseek.com/v1/chat/completions">
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">模型名称</label>
+          <input type="text" class="form-input" id="inputModel" placeholder="deepseek-chat">
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">自定义提示词（可选）</label>
+          <textarea class="form-textarea" id="inputPrompt" placeholder="留空使用默认提示词..."></textarea>
+        </div>
+
+        <button class="btn btn-primary" id="btnSaveSettings">保存设置</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="popup.js"></script>
+</body>
+</html>
